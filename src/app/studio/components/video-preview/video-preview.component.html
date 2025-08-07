@@ -1,0 +1,233 @@
+<!-- Professional Video Preview Component -->
+<div 
+  class="video-preview"
+  #previewContainer
+  [class.fullscreen]="uiState.isFullscreen"
+  (mousemove)="onMouseMove()"
+  (mouseleave)="onMouseLeave()">
+  
+  <!-- Video Element -->
+  <video
+    #videoElement
+    class="video-element"
+    [muted]="videoState.muted"
+    [volume]="videoState.volume"
+    [playbackRate]="videoState.playbackRate"
+    (loadstart)="onVideoLoadStart()"
+    (loadedmetadata)="onVideoLoadedMetadata()"
+    (timeupdate)="onVideoTimeUpdate()"
+    (progress)="onVideoProgress()"
+    (error)="onVideoError($event)"
+    (ended)="onVideoEnded()"
+    crossorigin="anonymous"
+    preload="metadata">
+  </video>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" *ngIf="videoState.isLoading">
+    <div class="loading-spinner"></div>
+    <span class="loading-text">Loading video...</span>
+  </div>
+
+  <!-- Error Overlay -->
+  <div class="error-overlay" *ngIf="videoState.hasError">
+    <div class="error-icon">⚠️</div>
+    <h3>Video Error</h3>
+    <p>{{ videoState.errorMessage }}</p>
+    <button class="retry-btn" (click)="loadVideo(videoSrc)">Retry</button>
+  </div>
+
+  <!-- No Video Overlay -->
+  <div class="no-video-overlay" *ngIf="!videoSrc && !videoState.isLoading">
+    <div class="no-video-icon">🎬</div>
+    <h3>No Video Selected</h3>
+    <p>Select a video from your media library or timeline to preview</p>
+  </div>
+
+  <!-- Video Controls Overlay -->
+  <div 
+    class="controls-overlay"
+    [class.visible]="uiState.showControls || !isPlaying"
+    [class.fullscreen]="uiState.isFullscreen">
+    
+    <!-- Center Play Button -->
+    <div class="center-controls" *ngIf="!isPlaying">
+      <button class="play-button-large" (click)="togglePlayPause()">
+        ▶️
+      </button>
+    </div>
+
+    <!-- Bottom Controls Bar -->
+    <div class="bottom-controls">
+      
+      <!-- Progress Bar -->
+      <div class="progress-container">
+        <div 
+          class="progress-bar"
+          (mousedown)="onSeekerMouseDown($event)">
+          
+          <!-- Buffered Progress -->
+          <div 
+            class="buffered-progress"
+            [style.width.%]="getBufferedPercentage()">
+          </div>
+          
+          <!-- Play Progress -->
+          <div 
+            class="play-progress"
+            [style.width.%]="getProgressPercentage()">
+          </div>
+          
+          <!-- Seeker Handle -->
+          <div 
+            class="seeker-handle"
+            [style.left.%]="getProgressPercentage()">
+          </div>
+        </div>
+        
+        <!-- Time Display -->
+        <div class="time-display">
+          <span class="current-time">{{ formatTime(videoState.currentTime) }}</span>
+          <span class="time-separator">/</span>
+          <span class="total-time">{{ formatTime(videoState.duration) }}</span>
+        </div>
+      </div>
+
+      <!-- Control Buttons -->
+      <div class="control-buttons">
+        
+        <!-- Left Controls -->
+        <div class="left-controls">
+          <!-- Play/Pause -->
+          <button 
+            class="control-btn play-pause"
+            (click)="togglePlayPause()"
+            [title]="isPlaying ? 'Pause (Space)' : 'Play (Space)'">
+            {{ isPlaying ? '⏸️' : '▶️' }}
+          </button>
+          
+          <!-- Frame Navigation -->
+          <button 
+            class="control-btn"
+            (click)="previousFrame()"
+            title="Previous Frame (←)">
+            ⏮️
+          </button>
+          
+          <button 
+            class="control-btn"
+            (click)="nextFrame()"
+            title="Next Frame (→)">
+            ⏭️
+          </button>
+          
+          <!-- Go to Start/End -->
+          <button 
+            class="control-btn"
+            (click)="goToStart()"
+            title="Go to Start">
+            ⏪
+          </button>
+          
+          <button 
+            class="control-btn"
+            (click)="goToEnd()"
+            title="Go to End">
+            ⏩
+          </button>
+        </div>
+
+        <!-- Center Controls -->
+        <div class="center-controls-bar">
+          <!-- Playback Rate -->
+          <div class="playback-rate-container">
+            <select 
+              class="playback-rate-select"
+              [value]="videoState.playbackRate"
+              (change)="setPlaybackRate(+$event.target.value)"
+              title="Playback Speed">
+              <option *ngFor="let rate of playbackRates" [value]="rate">
+                {{ rate }}x
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="right-controls">
+          <!-- Volume Controls -->
+          <div class="volume-container">
+            <button 
+              class="control-btn volume-btn"
+              (click)="toggleMute()"
+              [title]="videoState.muted ? 'Unmute (M)' : 'Mute (M)'">
+              {{ getVolumeIcon() }}
+            </button>
+            
+            <div class="volume-slider-container">
+              <div 
+                class="volume-slider"
+                (mousedown)="onVolumeMouseDown($event)">
+                <div 
+                  class="volume-fill"
+                  [style.width.%]="getVolumePercentage()">
+                </div>
+                <div 
+                  class="volume-handle"
+                  [style.left.%]="getVolumePercentage()">
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Fullscreen -->
+          <button 
+            class="control-btn fullscreen-btn"
+            (click)="toggleFullscreen()"
+            [title]="uiState.isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'">
+            {{ uiState.isFullscreen ? '🗗' : '🗖' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Info Overlay -->
+  <div class="video-info" *ngIf="videoSrc && uiState.showControls">
+    <div class="info-item">
+      <span class="info-label">Resolution:</span>
+      <span class="info-value">{{ videoElement?.nativeElement?.videoWidth }}×{{ videoElement?.nativeElement?.videoHeight }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Duration:</span>
+      <span class="info-value">{{ formatTime(videoState.duration) }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Speed:</span>
+      <span class="info-value">{{ videoState.playbackRate }}x</span>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Help -->
+  <div class="shortcuts-help" *ngIf="uiState.showControls && uiState.isFullscreen">
+    <div class="shortcuts-title">Keyboard Shortcuts</div>
+    <div class="shortcuts-list">
+      <div class="shortcut-item">
+        <span class="shortcut-key">Space</span>
+        <span class="shortcut-desc">Play/Pause</span>
+      </div>
+      <div class="shortcut-item">
+        <span class="shortcut-key">← →</span>
+        <span class="shortcut-desc">Frame Step</span>
+      </div>
+      <div class="shortcut-item">
+        <span class="shortcut-key">F</span>
+        <span class="shortcut-desc">Fullscreen</span>
+      </div>
+      <div class="shortcut-item">
+        <span class="shortcut-key">M</span>
+        <span class="shortcut-desc">Mute</span>
+      </div>
+    </div>
+  </div>
+</div>

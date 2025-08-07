@@ -1,0 +1,204 @@
+<!-- Advanced Timeline Editor Component -->
+<div class="timeline-editor">
+  
+  <!-- Timeline Header with Controls -->
+  <div class="timeline-header">
+    <div class="timeline-info">
+      <span class="timeline-title">Timeline</span>
+      <span class="timeline-duration">{{ formatTime(duration) }}</span>
+    </div>
+    
+    <div class="timeline-controls">
+      <!-- Zoom Controls -->
+      <div class="zoom-controls">
+        <button class="zoom-btn" (click)="zoomOut()" [disabled]="zoomLevel <= minZoom" title="Zoom Out">
+          🔍-
+        </button>
+        <span class="zoom-display">{{ zoomLevel }}%</span>
+        <button class="zoom-btn" (click)="zoomIn()" [disabled]="zoomLevel >= maxZoom" title="Zoom In">
+          🔍+
+        </button>
+        <button class="zoom-btn fit" (click)="fitToWindow()" title="Fit to Window">
+          ⬌
+        </button>
+      </div>
+      
+      <!-- Snap Toggle -->
+      <button 
+        class="snap-btn"
+        [class.active]="snappingEnabled"
+        (click)="snappingEnabled = !snappingEnabled"
+        title="Toggle Snapping">
+        🧲
+      </button>
+    </div>
+  </div>
+
+  <!-- Timeline Ruler -->
+  <div class="timeline-ruler" #timelineRuler>
+    <div class="ruler-content" [style.width.px]="timeToPixels(getTimelineWidth())">
+      <!-- Time Markers -->
+      <div 
+        class="time-marker"
+        *ngFor="let time of timeMarkers"
+        [style.left.px]="timeToPixels(time)">
+        <div class="marker-line"></div>
+        <span class="marker-time">{{ formatTime(time) }}</span>
+      </div>
+      
+      <!-- Playhead -->
+      <div 
+        class="playhead"
+        [style.left.px]="timeToPixels(currentTime)">
+        <div class="playhead-line"></div>
+        <div class="playhead-handle"></div>
+      </div>
+      
+      <!-- Hover Time Indicator -->
+      <div 
+        class="hover-time"
+        *ngIf="mouseState.showHoverTime"
+        [style.left.px]="timeToPixels(mouseState.hoverTime)">
+        <div class="hover-line"></div>
+        <div class="hover-tooltip">
+          {{ formatTime(mouseState.hoverTime) }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline Tracks -->
+  <div 
+    class="timeline-container"
+    #timelineContainer
+    (mousedown)="onTimelineMouseDown($event)"
+    (mousemove)="onTimelineMouseMove($event)"
+    (mouseup)="onTimelineMouseUp($event)"
+    (mouseleave)="onTimelineMouseLeave()">
+    
+    <div class="timeline-content" [style.width.px]="timeToPixels(getTimelineWidth())">
+      
+      <!-- Track Headers -->
+      <div class="track-headers">
+        <div 
+          class="track-header"
+          *ngFor="let track of tracks; let i = index">
+          <div class="track-info">
+            <span class="track-name">{{ track.name }}</span>
+            <span class="track-type">{{ track.type }}</span>
+          </div>
+          
+          <div class="track-controls">
+            <button 
+              class="track-control-btn"
+              [class.active]="track.muted"
+              (click)="track.muted = !track.muted"
+              title="Mute">
+              🔇
+            </button>
+            <button 
+              class="track-control-btn"
+              [class.active]="!track.visible"
+              (click)="track.visible = !track.visible"
+              title="Hide">
+              👁️
+            </button>
+            <button 
+              class="track-control-btn"
+              [class.active]="track.locked"
+              (click)="track.locked = !track.locked"
+              title="Lock">
+              🔒
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timeline Tracks Content -->
+      <div class="tracks-content">
+        <div 
+          class="timeline-track"
+          *ngFor="let track of tracks; let trackIndex = index"
+          [class.muted]="track.muted"
+          [class.hidden]="!track.visible"
+          [class.locked]="track.locked">
+          
+          <!-- Grid Lines -->
+          <div class="grid-lines">
+            <div 
+              class="grid-line"
+              *ngFor="let time of timeMarkers"
+              [style.left.px]="timeToPixels(time)">
+            </div>
+          </div>
+          
+          <!-- Clips -->
+          <div 
+            class="timeline-clip"
+            *ngFor="let clip of track.clips; let clipIndex = index"
+            [style.left.px]="timeToPixels(clip.tempStartTime || clip.startTime)"
+            [style.width.px]="timeToPixels(clip.tempDuration || clip.duration)"
+            [class.selected]="clip.selected"
+            [class.dragging]="mouseState.isDragging && mouseState.targetClip === clip"
+            [class.resizing]="mouseState.isResizing && mouseState.targetClip === clip">
+            
+            <!-- Resize Handles -->
+            <div class="resize-handle left" title="Resize start"></div>
+            <div class="resize-handle right" title="Resize end"></div>
+            
+            <!-- Clip Content -->
+            <div class="clip-content">
+              <div class="clip-header">
+                <span class="clip-name">{{ clip.name }}</span>
+                <span class="clip-duration">{{ formatTime(clip.tempDuration || clip.duration) }}</span>
+              </div>
+              
+              <!-- Professional Waveform -->
+              <div class="clip-waveform" *ngIf="track.type === 'audio'">
+                <app-waveform-display
+                  [audioUrl]="clip.audioUrl || clip.video"
+                  [duration]="clip.tempDuration || clip.duration"
+                  [currentTime]="0"
+                  [width]="timeToPixels(clip.tempDuration || clip.duration)"
+                  [height]="30"
+                  [color]="'rgba(74, 144, 226, 0.8)'"
+                  [backgroundColor]="'transparent'"
+                  [samples]="50"
+                  [interactive]="false">
+                </app-waveform-display>
+              </div>
+              
+              <!-- Video Thumbnail Strip -->
+              <div class="clip-thumbnails" *ngIf="track.type === 'video'">
+                <div class="thumbnail-strip">
+                  <!-- Video thumbnails will be rendered here -->
+                  <div class="thumbnail-frame" *ngFor="let frame of [1,2,3,4,5]">
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- In/Out Point Indicators -->
+            <div class="in-point" title="In Point">⟨</div>
+            <div class="out-point" title="Out Point">⟩</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline Footer -->
+  <div class="timeline-footer">
+    <div class="timeline-stats">
+      <span>Tracks: {{ tracks.length }}</span>
+      <span>Clips: {{ getTotalClips() }}</span>
+      <span>Zoom: {{ zoomLevel }}%</span>
+    </div>
+    
+    <div class="timeline-actions">
+      <button class="action-btn" title="Add Video Track">📹+</button>
+      <button class="action-btn" title="Add Audio Track">🎵+</button>
+      <button class="action-btn" title="Delete Selected">🗑️</button>
+    </div>
+  </div>
+</div>

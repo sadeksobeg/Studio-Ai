@@ -1,0 +1,272 @@
+/* Professional Waveform Display Styles */
+
+.waveform-display {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #1a1a1a;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Loading State */
+.waveform-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #ccc;
+  gap: 12px;
+}
+
+.loading-spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(74, 144, 226, 0.3);
+  border-top: 3px solid #4a90e2;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loading-text {
+  font-size: 14px;
+  color: #888;
+}
+
+/* Error State */
+.waveform-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #ff6b6b;
+  gap: 8px;
+  padding: 20px;
+  text-align: center;
+}
+
+.error-icon {
+  font-size: 24px;
+}
+
+.error-text {
+  font-size: 14px;
+  color: #ccc;
+}
+
+.retry-btn {
+  background: #4a90e2;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 12px;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.retry-btn:hover {
+  background: #357abd;
+  transform: translateY(-1px);
+}
+
+/* Waveform Container */
+.waveform-container {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.waveform-canvas {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  display: block;
+}
+
+.waveform-canvas.interactive {
+  cursor: pointer;
+}
+
+.waveform-canvas.interactive:hover {
+  cursor: crosshair;
+}
+
+/* Time Indicators */
+.time-indicators {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 8px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+  font-size: 10px;
+  color: #ccc;
+  font-family: 'Courier New', monospace;
+  pointer-events: none;
+}
+
+.time-current {
+  background: rgba(255, 107, 53, 0.8);
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: #fff;
+  font-weight: 500;
+}
+
+/* Progress Overlay */
+.progress-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #ff6b35;
+  transition: width 0.1s ease;
+  border-radius: 1px;
+}
+
+/* Waveform Info */
+.waveform-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: #2a2a2a;
+  border-top: 1px solid #404040;
+  font-size: 11px;
+}
+
+.info-stats {
+  display: flex;
+  gap: 16px;
+}
+
+.stat-item {
+  display: flex;
+  gap: 4px;
+}
+
+.stat-label {
+  color: #888;
+}
+
+.stat-value {
+  color: #fff;
+  font-family: 'Courier New', monospace;
+  font-weight: 500;
+}
+
+.info-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.action-btn {
+  background: transparent;
+  border: 1px solid #555;
+  border-radius: 3px;
+  padding: 4px 6px;
+  color: #ccc;
+  cursor: pointer;
+  font-size: 12px;
+  transition: all 0.2s ease;
+}
+
+.action-btn:hover {
+  background: #404040;
+  border-color: #4a90e2;
+  color: #fff;
+}
+
+/* No Audio State */
+.no-audio-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #666;
+  gap: 8px;
+}
+
+.no-audio-icon {
+  font-size: 32px;
+  opacity: 0.5;
+}
+
+.no-audio-text {
+  font-size: 14px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .waveform-info {
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  
+  .info-stats {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .time-indicators {
+    font-size: 9px;
+  }
+}
+
+/* High DPI Support */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  .waveform-canvas {
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+  }
+}
+
+/* Animation for waveform bars */
+@keyframes waveform-pulse {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+
+.waveform-canvas.interactive:hover {
+  animation: waveform-pulse 2s ease-in-out infinite;
+}
+
+/* Accessibility */
+.waveform-canvas:focus {
+  outline: 2px solid #4a90e2;
+  outline-offset: 2px;
+}
+
+/* Dark theme adjustments */
+.waveform-display {
+  color-scheme: dark;
+}
+
+/* Smooth transitions */
+* {
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}

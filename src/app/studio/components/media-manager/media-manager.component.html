@@ -1,0 +1,226 @@
+<!-- Professional Media Manager Component -->
+<div class="media-manager">
+  <!-- Header with controls -->
+  <div class="media-header">
+    <div class="header-left">
+      <h3 class="media-title">Project Media</h3>
+      <span class="media-count">{{ filteredMediaFiles.length }} items</span>
+    </div>
+    
+    <div class="header-controls">
+      <!-- Search -->
+      <div class="search-container">
+        <input 
+          type="text" 
+          class="search-input"
+          placeholder="Search media..."
+          [(ngModel)]="searchQuery">
+        <i class="search-icon">🔍</i>
+      </div>
+      
+      <!-- Sort controls -->
+      <div class="sort-controls">
+        <select class="sort-select" (change)="updateSort($event.target.value)">
+          <option value="date">Date</option>
+          <option value="name">Name</option>
+          <option value="duration">Duration</option>
+          <option value="size">Size</option>
+        </select>
+        <button 
+          class="sort-order-btn"
+          (click)="sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'"
+          [title]="sortOrder === 'asc' ? 'Ascending' : 'Descending'">
+          {{ sortOrder === 'asc' ? '↑' : '↓' }}
+        </button>
+      </div>
+      
+      <!-- View mode toggle -->
+      <button 
+        class="view-toggle-btn"
+        (click)="toggleViewMode()"
+        [title]="viewMode === 'grid' ? 'Switch to List View' : 'Switch to Grid View'">
+        {{ viewMode === 'grid' ? '☰' : '⊞' }}
+      </button>
+      
+      <!-- Upload button -->
+      <button class="upload-btn primary" (click)="openFileDialog()">
+        <i class="upload-icon">📁</i>
+        Import Media
+      </button>
+
+      <!-- Multi-selection controls -->
+      <div class="selection-controls" *ngIf="selectedMediaList.length > 1">
+        <span class="selection-count">{{ selectedMediaList.length }} selected</span>
+        <button
+          class="selection-btn success"
+          (click)="addSelectedToTimeline()"
+          title="Add selected videos to timeline sequentially">
+          ➕ Add All to Timeline
+        </button>
+        <button
+          class="selection-btn secondary"
+          (click)="clearSelection()"
+          title="Clear selection">
+          ✕ Clear
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload progress -->
+  <div class="upload-progress" *ngIf="isUploading">
+    <div class="progress-header">
+      <span>Uploading files...</span>
+    </div>
+    <div class="progress-items">
+      <div 
+        class="progress-item" 
+        *ngFor="let item of uploadProgress | keyvalue">
+        <span class="progress-filename">{{ item.key }}</span>
+        <div class="progress-bar">
+          <div 
+            class="progress-fill" 
+            [style.width.%]="item.value">
+          </div>
+        </div>
+        <span class="progress-percent">{{ item.value }}%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drag and drop zone -->
+  <div 
+    class="drop-zone"
+    [class.drag-over]="dragOverActive"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)">
+    
+    <!-- Media grid/list -->
+    <div class="media-content" [class.list-view]="viewMode === 'list'">
+      
+      <!-- Empty state -->
+      <div class="empty-state" *ngIf="filteredMediaFiles.length === 0 && !isUploading">
+        <div class="empty-icon">🎬</div>
+        <h4>No media files yet</h4>
+        <p>Drag and drop files here or click "Import Media" to get started</p>
+        <button class="upload-btn secondary" (click)="openFileDialog()">
+          Import Your First Media
+        </button>
+      </div>
+
+      <!-- Media items -->
+      <div
+        class="media-item"
+        *ngFor="let media of filteredMediaFiles; trackBy: trackByMediaId"
+        [class.selected]="isMediaSelected(media)"
+        [class.primary-selected]="selectedMedia?.id === media.id"
+        (click)="selectMedia(media, $event)"
+        (dblclick)="addToTimeline(media)">
+        
+        <!-- Thumbnail -->
+        <div class="media-thumbnail">
+          <img
+            *ngIf="getThumbnail(media)"
+            [src]="getThumbnail(media)"
+            [alt]="media.title"
+            class="thumbnail-image"
+            loading="lazy"
+            (error)="onThumbnailError($event, media)">
+
+          <div *ngIf="!getThumbnail(media)" class="thumbnail-placeholder">
+            <div class="media-type-icon">
+              🎬
+            </div>
+            <div class="loading-text" *ngIf="isLoadingThumbnail(media)">
+              Loading...
+            </div>
+            <div class="placeholder-title" *ngIf="!isLoadingThumbnail(media)">
+              {{ media.title || 'Untitled Video' }}
+            </div>
+          </div>
+
+          <!-- Duration overlay -->
+          <div class="duration-overlay" *ngIf="getDuration(media)">
+            {{ formatDuration(getDuration(media)) }}
+          </div>
+
+          <!-- Media type badge -->
+          <div class="media-type-badge">
+            VIDEO
+          </div>
+
+          <!-- Source indicator badge -->
+          <div class="media-source-badge" [class.backend]="isBackendVideo(media)" [class.sample]="isSampleVideo(media)">
+            {{ getVideoSourceLabel(media) }}
+          </div>
+        </div>
+
+        <!-- Media info -->
+        <div class="media-info">
+          <h4 class="media-name" [title]="media.title">
+            {{ media.title }}
+          </h4>
+          
+          <div class="media-details">
+            <span class="media-resolution" *ngIf="getVideoWidth(media) && getVideoHeight(media)">
+              {{ getVideoWidth(media) }}×{{ getVideoHeight(media) }}
+            </span>
+            <span class="media-size" *ngIf="getFileSize(media)">
+              {{ getFileSize(media) }}
+            </span>
+            <span class="media-date">
+              {{ formatDate(media.creationTime) }}
+            </span>
+          </div>
+          
+          <p class="media-description" *ngIf="media.description">
+            {{ media.description }}
+          </p>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="media-actions">
+          <button 
+            class="action-btn preview"
+            (click)="selectMedia(media, $event); $event.stopPropagation()"
+            title="Preview">
+            👁️
+          </button>
+          
+          <button 
+            class="action-btn add-timeline"
+            (click)="addToTimeline(media); $event.stopPropagation()"
+            title="Add to Timeline">
+            ➕
+          </button>
+          
+          <button 
+            class="action-btn delete"
+            (click)="deleteMedia(media); $event.stopPropagation()"
+            title="Delete">
+            🗑️
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drag overlay -->
+    <div class="drag-overlay" *ngIf="dragOverActive">
+      <div class="drag-content">
+        <div class="drag-icon">📁</div>
+        <h3>Drop files to upload</h3>
+        <p>Supports video, audio, and image files</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input -->
+  <input 
+    #fileInput
+    type="file" 
+    multiple
+    accept="video/*,audio/*,image/*"
+    style="display: none;"
+    (change)="onFileInputChange($event)">
+</div>

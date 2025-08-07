@@ -1,0 +1,75 @@
+<!-- Professional Waveform Display Component -->
+<div class="waveform-display" #waveformContainer>
+  
+  <!-- Loading State -->
+  <div class="waveform-loading" *ngIf="isLoading">
+    <div class="loading-spinner"></div>
+    <span class="loading-text">Analyzing audio...</span>
+  </div>
+
+  <!-- Error State -->
+  <div class="waveform-error" *ngIf="hasError && !isLoading">
+    <div class="error-icon">⚠️</div>
+    <span class="error-text">{{ errorMessage }}</span>
+    <button class="retry-btn" (click)="refresh()">Retry</button>
+  </div>
+
+  <!-- Waveform Canvas -->
+  <div class="waveform-container" *ngIf="!isLoading && !hasError">
+    <canvas
+      #waveformCanvas
+      class="waveform-canvas"
+      [class.interactive]="interactive"
+      (mousedown)="onWaveformMouseDown($event)"
+      (click)="onWaveformClick($event)">
+    </canvas>
+    
+    <!-- Time Indicators -->
+    <div class="time-indicators" *ngIf="duration > 0">
+      <span class="time-start">0:00</span>
+      <span class="time-current">{{ formatTime(currentTime) }}</span>
+      <span class="time-end">{{ formatTime(duration) }}</span>
+    </div>
+    
+    <!-- Progress Bar -->
+    <div class="progress-overlay" *ngIf="duration > 0">
+      <div 
+        class="progress-fill"
+        [style.width.%]="getProgressPercentage()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Waveform Info -->
+  <div class="waveform-info" *ngIf="waveformData.length > 0 && !isLoading">
+    <div class="info-stats">
+      <span class="stat-item">
+        <span class="stat-label">Samples:</span>
+        <span class="stat-value">{{ waveformData.length }}</span>
+      </span>
+      <span class="stat-item">
+        <span class="stat-label">Peak:</span>
+        <span class="stat-value">{{ (getWaveformStats().max * 100).toFixed(1) }}%</span>
+      </span>
+      <span class="stat-item">
+        <span class="stat-label">Avg:</span>
+        <span class="stat-value">{{ (getWaveformStats().average * 100).toFixed(1) }}%</span>
+      </span>
+    </div>
+    
+    <div class="info-actions">
+      <button class="action-btn" (click)="refresh()" title="Refresh Waveform">
+        🔄
+      </button>
+      <button class="action-btn" (click)="exportWaveformImage()" title="Export as Image">
+        📷
+      </button>
+    </div>
+  </div>
+
+  <!-- No Audio State -->
+  <div class="no-audio-state" *ngIf="!audioUrl && !isLoading">
+    <div class="no-audio-icon">🎵</div>
+    <span class="no-audio-text">No audio source</span>
+  </div>
+</div>
